@@ -1,11 +1,35 @@
-<!-- Generated/modified by AI Kilo Code 7.8.17-gratex-023, used model gti-litellm/deepseek-v4.1-flash -->
+<!-- Generated/modified by AI Kilo Code 7.8.40-gratex-029, used model gti-litellm/mimo-2.6-flash -->
 # kilo-git-rules
 
-Generated/modified by AI Kilo Code 7.8.17-gratex-023, used model gti-litellm/deepseek-v4.1-flash
+Generated/modified by AI Kilo Code 7.8.40-gratex-029, used model gti-litellm/mimo-2.6-flash
 
 Hook-only Kilo Code plugin that enforces git deny rules over the **canonical**
 bash command form. It is installed directly from this public repository by
 Kilo — no npm package, no pre-install step, no `.tgz` artifacts.
+
+## Why — with and without the plugin
+
+Kilo's `permission.bash` rules are **anchored full-string matches**: `"git push": "deny"`
+compiles to `^git push$` and matches only the literal string `git push`. Without this
+plugin every variant below slips past the deny rules; with it, the same commands are
+blocked on the **canonical** form:
+
+| Command | Raw Kilo rule `"git push": "deny"` / `"git commit": "deny"` | With this plugin |
+|---|---|---|
+| `git push` | deny (literal — the only form raw matching catches) | blocked (`git push`) |
+| `git push origin main` | **not denied — bypass** | blocked (`git push`) |
+| `git -C /tmp/repo push` | **not denied — bypass (the original bug)** | blocked (`git push`) |
+| `command git push`, `env git push` | **not denied — bypass** | blocked (`git push`) |
+| `git commit -m x` | **not denied — bypass** | blocked (`git commit -m x`) |
+| `git -C /tmp/repo commit -m x` | **not denied — bypass** | blocked (`git commit -m x`) |
+| `git --color=always commit -m x` | **not denied — bypass** | blocked (`git commit -m x`) |
+| `git log --oneline`, `git status` | not denied | allowed (read-only untouched) |
+| `git stash push`, `git remote push` | denied under a `git * push *` rule — false positive | allowed (canonical anchors do not false-positive) |
+| `ls -la` | not denied | allowed |
+
+Every cell is asserted by `test/with-and-without-plugin.test.ts` (24 tests, ported from
+roo-common's `git-push-c-flag.test.ts`, ashlin/roo-common#82) — run
+`bun test test/with-and-without-plugin.test.ts`.
 
 ## Install
 
@@ -79,6 +103,11 @@ bun run typecheck
 ```
 
 Run order: `bun test` then `bun run typecheck`. Bun only.
+
+Suites: `test/plugin.test.ts` (hook behaviour), `test/with-and-without-plugin.test.ts`
+(permission behaviour raw vs. plugin, ported from roo-common's
+`git-push-c-flag.test.ts`, ashlin/roo-common#82), `test/canonical/` (ported
+canonical bundle), `test/port.test.ts`, `test/vendoring.test.ts`.
 
 ## Updating a consumer
 
